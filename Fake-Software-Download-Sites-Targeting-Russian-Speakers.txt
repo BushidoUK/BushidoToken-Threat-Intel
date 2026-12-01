@@ -1,0 +1,180 @@
+2026-12-01 (Tuesday): Fake Software Download Sites Targeting Russian Speakers
+
+AUTHORS:
+
+- Will Thomas @BushidoToken
+
+REFERENCES:
+
+- https://urlscan.io/search/#ip%3A171.22.183.30
+- https://urlscan.io/search/#ip%3A213.109.147.192
+- https://urlscan.io/search/#ip%3A155.212.243.49
+
+NOTES:
+
+- We identified a cluster of at least 23 lookalike software download domains hosted on three IP addresses at BlueVPS OU (AS62005).
+- The sites impersonate popular Windows software and utilities, including Chrome, Telegram Desktop, WinRAR, CCleaner, iTunes, Rufus, uTorrent, Java, DirectX, Cheat Engine, Steam, and HP LaserJet drivers.
+- Several indicators point to Russian-speaking users as the intended audience:
+  -- .ru domains (chrome-windows[.]ru, winchrome[.]ru)
+  -- The Russian transliteration "brauser" (браузер = browser) in brauser[.]net
+  -- Brand choices that are popular in Russian-speaking communities (Telegram, uTorrent, Cheat Engine, Rufus)
+- The three servers were pivoted from a shared HTTP response fingerprint:
+  -- Favicon Murmur3 Hash: "1674304435"
+
+INFRASTRUCTURE FEATURES:
+
+- Brand Impersonation via Lookalike Domains: The domains combine a software brand with a download keyword ("-download", "load", "-setup") or use a typo ("telegrame", "stemload"). These names are built to rank in search results or to look plausible in malvertising for common software queries.
+- Shared Hosting Provider: All three servers are on BlueVPS OU (AS62005). They geolocate to the Netherlands (171.22.183.30, 213.109.147.192) and Poland (155.212.243.49).
+- Shared Web Fingerprint: The common fingerprint hash suggests a reused site template or kit across all three servers.
+- Grouping by Server: The servers roughly split by lure theme:
+  -- 213.109.147.192 hosts general utility and media lures (CCleaner, iTunes, Rufus, PDF tools, ISO images, Steam).
+  -- 171.22.183.30 hosts browser, Telegram, and WinRAR lures.
+  -- 155.212.243.49 hosts the largest set: Chrome, Telegram, uTorrent, Java, DirectX, Cheat Engine, and printer driver lures.
+
+DETAILS:
+
+- Initial Access (assessed): The lure domains likely reach victims through search engine poisoning or malvertising on queries for free Windows software downloads. Victims who land on these pages are offered a download that appears to be the legitimate installer.
+- Infrastructure Pivoting: Starting from a shared web fingerprint (Favicon Murmur3 Hash: "1674304435"), we identified three servers on AS62005 hosting these lures. Passive DNS on each IP surfaced the associated domains. The certificate for cdn-utorr[.]net on 155.212.243.49 points to an additional uTorrent-themed domain not seen in passive DNS.
+
+INFRASTRUCTURE MAP:
+
+   Shared fingerprint: Favicon Murmur3 Hash: "1674304435"
+   Hosting: BlueVPS OU (AS62005)
+      │
+      ├─► 213.109.147.192 (NL)
+      │     downlods[.]net, pdfload[.]net, isoultra[.]com, ccleanerload[.]com,
+      │     itunesload[.]com, rufus-download[.]com, dwnloads[.]me, stemload[.]work
+      │
+      ├─► 171.22.183.30 (NL)
+      │     brauser[.]net, telegram-desktop[.]me, winrarload[.]net, getload[.]me
+      │
+      └─► 155.212.243.49 (PL)
+            chrome-downloads[.]net, chrome-windows[.]ru, chrome-windows[.]me,
+            winchrome[.]ru, telegram-download[.]me, telegrame-setup[.]com,
+            utorrent-download[.]net, cdn-utorr[.]net, cheat-engine[.]me,
+            javaload[.]net, directx-download[.]com, laserjet-driver[.]com
+
+DOMAIN REGISTRATION PATTERNS:
+
+- Registrar Concentration: 15 of the 23 lure domains were registered through DomainContext, Inc between January and June 2026. Starting in late July 2026, new registrations moved to NameCheap, Inc. The only earlier NameCheap domain is winrarload[.]net (April 2026).
+  -- DomainContext, Inc: 15 domains (Jan 30 – Jun 14, 2026)
+  -- NameCheap, Inc: 5 domains (Apr 27, 2026; Jul 24 – Aug 25, 2026)
+  -- ARDIS-RU: 2 domains (.ru)
+  -- Center of Ukrainian Internet Names (UKRNAMES): 1 domain
+- Shared Cloudflare Account: 20 of 23 domains use the Cloudflare nameserver pair demi.ns.cloudflare[.]com / neil.ns.cloudflare[.]com. Cloudflare gives each account a fixed nameserver pair, so this points to one operator account across all three servers and all four registrars.
+- Older Assets on a Second Cloudflare Account: The two oldest domains, chrome-windows[.]ru (created 2024-07-14) and chrome-downloads[.]net (created 2025-07-17), use a different pair: margaret.ns.cloudflare[.]com / rodrigo.ns.cloudflare[.]com. These two domains could be:
+  -- an earlier phase of the operation,
+  -- domains bought or transferred in from another actor, or
+  -- a separately managed account.
+  Both domains were renewed through July 2027, which suggests ongoing investment in established Chrome lures.
+- Outlier Nameserver: dwnloads[.]me (NameCheap, created 2026-08-25) uses NameCheap's default nameservers (dns1/dns2.registrar-servers[.]com) rather than Cloudflare. It is the newest domain in the set and may not have been moved to the operator's Cloudflare account yet.
+- Batch Registration: Domains were registered in short bursts, and each burst lines up with a hosting server:
+  -- Jan 30 – Feb 26, 2026 (DomainContext): cheat-engine[.]me, directx-download[.]com, javaload[.]net, laserjet-driver[.]com, telegram-desktop[.]me
+  -- Mar 29 – Apr 2, 2026 (DomainContext): itunesload[.]com, pdfload[.]net, isoultra[.]com, ccleanerload[.]com, rufus-download[.]com, downlods[.]net. All six are hosted on 213.109.147.192, and four were created on Mar 30 alone.
+  -- May 16 – 18, 2026 (DomainContext): utorrent-download[.]net, telegram-download[.]me, telegrame-setup[.]com. All three are hosted on 155.212.243.49.
+  -- Jun 14, 2026: winchrome[.]ru (ARDIS-RU) and chrome-windows[.]me (DomainContext). These were registered the same day at two different registrars, both are Chrome-themed, and both are on 155.212.243.49.
+  -- Jul 24 – Aug 25, 2026 (NameCheap): brauser[.]net, stemload[.]work, getload[.]me, dwnloads[.]me
+- Registration Terms: All domains created in 2026 were registered for one year, which is typical of disposable lure infrastructure. The bulk of them expire between Jan and Aug 2027.
+- Subdomain Lure Hubs: Rather than registering one domain per brand, downlods[.]net uses brand-named subdomains. Passive DNS shows at least 16 of them, including adobe-reader, bandicam, virtualbox, libreoffice, vlc, steam, cdn-steam, cpu-z, powerpoint, excel, visual-c, qbittorrent, obs-studio, notepad, discord, aimp, and brauzer. The same approach appears on brauser[.]net (chrome.) and getload[.]me (steam.). Two of these subdomains add to the Russian-language targeting:
+  -- "brauzer" is a second transliteration of браузер (browser).
+  -- AIMP is a media player developed in Russia and used mainly by Russian speakers.
+
+REGISTRATION TIMELINE:
+
+   2024-07-14  chrome-windows[.]ru ............ ARDIS-RU    ─┐ Cloudflare: margaret/rodrigo
+   2025-07-17  chrome-downloads[.]net ......... UKRNAMES    ─┘
+      │
+   2026-01-30 ─┐
+   2026-02-05  │ cheat-engine[.]me, directx-download[.]com,
+   2026-02-06  │ javaload[.]net, laserjet-driver[.]com,      DomainContext
+   2026-02-20  │ telegram-desktop[.]me
+   2026-02-26 ─┘
+   2026-03-29 ─┐ itunesload[.]com, pdfload[.]net, isoultra[.]com,
+   2026-03-30  │ ccleanerload[.]com, rufus-download[.]com,     DomainContext
+   2026-04-02 ─┘ downlods[.]net                               (all → 213.109.147.192)
+   2026-04-27    winrarload[.]net ............................ NameCheap
+   2026-05-16 ─┐ utorrent-download[.]net, telegram-download[.]me,
+   2026-05-18 ─┘ telegrame-setup[.]com ....................... DomainContext (all → 155.212.243.49)
+   2026-06-14    winchrome[.]ru (ARDIS-RU) + chrome-windows[.]me (DomainContext)
+   2026-07-24 ─┐
+   2026-07-31  │ brauser[.]net, stemload[.]work,               NameCheap
+   2026-08-05  │ getload[.]me, dwnloads[.]me
+   2026-08-25 ─┘
+      │
+   (All 2026 domains except dwnloads[.]me ─► Cloudflare: demi/neil)
+
+Hosted on 171.22.183.30:
+
+- chrome.brauser[.]net - Google Chrome download lure
+- steam.getload[.]me - Steam download lure
+
+INDICATORS:
+
+IP ADDRESSES:
+
+- 171.22.183.30 - Fake software download server (BlueVPS, AS62005, NL)
+- 213.109.147.192 - Fake software download server (BlueVPS, AS62005, NL)
+- 155.212.243.49 - Fake software download server (BlueVPS, AS62005, PL)
+
+DOMAINS:
+
+Hosted on 213.109.147.192:
+
+- downlods[.]net - Generic software download lure
+- pdfload[.]net - PDF software download lure
+- isoultra[.]com - ISO / disk image software lure
+- ccleanerload[.]com - CCleaner download lure
+- itunesload[.]com - iTunes download lure
+- rufus-download[.]com - Rufus USB utility download lure
+- dwnloads[.]me - Generic software download lure
+- stemload[.]work - Steam download lure (typosquat)
+
+Hosted on 171.22.183.30:
+
+- brauser[.]net - Browser download lure (Russian transliteration)
+- telegram-desktop[.]me - Telegram Desktop download lure
+- winrarload[.]net - WinRAR download lure
+- getload[.]me - Generic software download lure
+
+Hosted on 155.212.243.49:
+
+- chrome-downloads[.]net - Google Chrome download lure
+- chrome-windows[.]ru - Google Chrome download lure
+- chrome-windows[.]me - Google Chrome download lure
+- winchrome[.]ru - Google Chrome download lure
+- telegram-download[.]me - Telegram download lure
+- telegrame-setup[.]com - Telegram download lure (typosquat)
+- utorrent-download[.]net - uTorrent download lure
+- cdn-utorr[.]net - uTorrent-themed "CDN" domain (from TLS certificate)
+- cheat-engine[.]me - Cheat Engine download lure
+- javaload[.]net - Java download lure
+- directx-download[.]com - DirectX download lure
+- laserjet-driver[.]com - HP LaserJet driver download lure
+
+ADDITIONAL INDICATORS (SUBDOMAINS):
+
+Hosted on 213.109.147.192:
+
+- adobe-reader.downlods[.]net - Adobe Reader download lure
+- bandicam.downlods[.]net - Bandicam download lure
+- virtualbox.downlods[.]net - VirtualBox download lure
+- libreoffice.downlods[.]net - LibreOffice download lure
+- vlc.downlods[.]net - VLC download lure
+- steam.downlods[.]net - Steam download lure
+- cdn-steam.downlods[.]net - Steam-themed "CDN" lure
+- cpu-z.downlods[.]net - CPU-Z download lure
+- powerpoint.downlods[.]net - PowerPoint download lure
+- excel.downlods[.]net - Excel download lure
+- visual-c.downlods[.]net - Visual C++ redistributable download lure
+- qbittorrent.downlods[.]net - qBittorrent download lure
+- obs-studio.downlods[.]net - OBS Studio download lure
+- notepad.downlods[.]net - Notepad++ download lure
+- discord.downlods[.]net - Discord download lure
+- aimp.downlods[.]net - AIMP media player download lure
+- brauzer.downlods[.]net - Browser download lure (Russian transliteration)
+
+PIVOTS:
+
+- Favicon Murmur3 Hash: "1674304435" - Shared web fingerprint across all three servers
+- demi.ns.cloudflare[.]com / neil.ns.cloudflare[.]com - Operator Cloudflare nameserver pair (shared by 20 of 23 domains)
+- margaret.ns.cloudflare[.]com / rodrigo.ns.cloudflare[.]com - Nameserver pair on the two oldest Chrome lure domains
