@@ -1,0 +1,129 @@
+2026-12-29 (Tuesday): Kaizen Honeypot Threat Intelligence Report
+
+AUTHORS:
+
+- Will Thomas @BushidoToken
+
+REFERENCES:
+
+- Source: Self-generated Honeypot Data
+
+NOTES:
+
+- Seven HTTP GET events were recorded between 2026-08-13 11:51:09 UTC and 2026-08-31 13:24:58 UTC.
+- Three unique source IP addresses, four distinct full request URIs, four URI paths and three unique JA4H fingerprints were observed.
+- All seven events used the user-agent value "r00ts3c-owned-you".
+- All seven requests reference the same external payload host, 196.251.121.142, under the path /a3f8d2/.
+- The activity separates into two observed payload patterns:
+  -- Five events from 134.209.215.49 target shell and device-specific CGI endpoints and attempt to retrieve ARM/ARM7 payloads.
+  -- Two events from 106.254.237.82 and 181.10.144.116 target a ThinkPHP invocation path and attempt to retrieve x86_64/x86 payloads.
+
+INFRASTRUCTURE FEATURES:
+
+- Shared payload host: 196.251.121.142 (Germany), announced by AS403005, Blatant Technologies, LLC (blatant.host), according to IPinfo.
+- Three source networks were observed:
+  -- 134.209.215.49: AS14061, DigitalOcean, LLC (digitalocean.com), United States.
+  -- 106.254.237.82: AS3786, LG DACOM Corporation (lguplus.com), South Korea.
+  -- 181.10.144.116: AS7303, Telecom Argentina S.A. (telecom.com.ar), Argentina.
+- The five-event cluster from 134.209.215.49 uses two JA4H fingerprints and sends ARM-family payload requests with device labels "jaws", "dns320" and "avtech".
+- The two-event ThinkPHP cluster uses the same JA4H fingerprint across two different source IPs and requests x86_64/x86 payload variants.
+- The user-agent string is identical across all seven events.
+
+DETAILS:
+
+1. IoT/device-oriented command injection pattern
+
+- Five requests originate from 134.209.215.49 (AS14061, DigitalOcean, United States).
+- Three requests target /shell.
+  -- The request contains shell-command text that changes to /tmp, downloads kaizen.arm and kaizen.arm7 from 196.251.121.142/a3f8d2/, changes file permissions and attempts to execute the downloaded file with the argument "jaws".
+- One request targets /cgi-bin/nas_sharing.cgi.
+  -- The request places a similar download-and-execute sequence in the system parameter and uses the argument "dns320".
+- One request targets /cgi-bin/nobody/Search.cgi.
+  -- The request places a similar sequence in the brightness parameter and uses the argument "avtech".
+- The payload naming and architecture variants indicate an attempt to distribute binaries for ARM-family devices (assessed).
+- The three /shell requests share JA4H fingerprint ge11nn040000_5192a00d9159_000000000000_000000000000.
+- The two device-specific CGI requests share JA4H fingerprint ge11nn030000_69803879d94f_000000000000_000000000000.
+
+2. ThinkPHP invocation / command-execution pattern
+
+- Two requests target /index.php and contain a ThinkPHP-style invocation path referencing call_user_func_array and shell_exec.
+- The supplied command attempts to download kaizen.x86_64_srv, with kaizen.x86_srv as a fallback, to /tmp/.k, changes its permissions and attempts execution with the argument "thinkphp".
+- One request originates from 106.254.237.82 (AS3786, LG DACOM Corporation, South Korea).
+- One request originates from 181.10.144.116 (AS7303, Telecom Argentina S.A., Argentina).
+- Both requests share JA4H fingerprint ge11nn040000_b85e991c6bf4_000000000000_000000000000.
+
+INFRASTRUCTURE MAP:
+
+   Shared payload delivery host:
+   196.251.121.142 (DE) - AS403005 Blatant Technologies, LLC
+      |
+      +--> 134.209.215.49 (US) - AS14061 DigitalOcean, LLC
+      |      |
+      |      +--> /shell
+      |      +--> /cgi-bin/nas_sharing.cgi
+      |      +--> /cgi-bin/nobody/Search.cgi
+      |             ARM / ARM7 payload names
+      |
+      +--> 106.254.237.82 (KR) - AS3786 LG DACOM Corporation
+      |      |
+      |      +--> /index.php (ThinkPHP-style invocation)
+      |             x86_64 / x86 payload names
+      |
+      +--> 181.10.144.116 (AR) - AS7303 Telecom Argentina S.A.
+             |
+             +--> /index.php (ThinkPHP-style invocation)
+                    x86_64 / x86 payload names
+
+INDICATORS:
+
+IP ADDRESSES:
+
+Hosted on 196.251.121.142:
+- 196.251.121.142 - Shared payload delivery host referenced by all seven requests; IPinfo: Germany, AS403005 Blatant Technologies, LLC.
+
+Observed source IP addresses:
+- 134.209.215.49 - Five events; IPinfo: United States, AS14061 DigitalOcean, LLC.
+- 106.254.237.82 - One event; IPinfo: South Korea, AS3786 LG DACOM Corporation.
+- 181.10.144.116 - One event; IPinfo: Argentina, AS7303 Telecom Argentina S.A.
+
+URIS:
+
+- /shell - Three requests; ARM/ARM7 download-and-execute command sequence.
+- /cgi-bin/nas_sharing.cgi - One request; command sequence supplied through the system parameter.
+- /cgi-bin/nobody/Search.cgi - One request; command sequence supplied through the brightness parameter.
+- /index.php - Two requests; ThinkPHP-style invocation referencing shell_exec.
+
+Payload URLs observed in request data:
+
+- hxxp://196.251.121.142/a3f8d2/kaizen.arm - ARM payload filename.
+- hxxp://196.251.121.142/a3f8d2/kaizen.arm7 - ARM7 payload filename.
+- hxxp://196.251.121.142/a3f8d2/kaizen.x86_64_srv - x86_64 payload filename.
+- hxxp://196.251.121.142/a3f8d2/kaizen.x86_srv - x86 fallback payload filename.
+
+JA4+ FINGERPRINTS:
+
+JA4H:
+- ge11nn040000_5192a00d9159_000000000000_000000000000 - Three /shell requests from 134.209.215.49.
+- ge11nn030000_69803879d94f_000000000000_000000000000 - Two device-specific CGI requests from 134.209.215.49.
+- ge11nn040000_b85e991c6bf4_000000000000_000000000000 - Two ThinkPHP-style requests, one each from 106.254.237.82 and 181.10.144.116.
+
+ADDITIONAL INDICATORS:
+
+- r00ts3c-owned-you - User-agent string observed in all seven events. Treat as an untrusted, attacker-controlled value.
+
+PIVOTS:
+
+- 196.251.121.142 - Links all seven events through a common payload delivery destination.
+- /a3f8d2/ - Shared payload directory referenced by all observed download commands.
+- kaizen.arm and kaizen.arm7 - ARM-family payload filename pivots associated with the five-event device-oriented cluster.
+- kaizen.x86_64_srv and kaizen.x86_srv - x86-family payload filename pivots associated with the two ThinkPHP-style requests.
+- r00ts3c-owned-you - User-agent pivot across all seven events.
+- ge11nn040000_5192a00d9159_000000000000_000000000000 - Links the three /shell requests.
+- ge11nn030000_69803879d94f_000000000000_000000000000 - Links the two device-specific CGI requests.
+- ge11nn040000_b85e991c6bf4_000000000000_000000000000 - Links the two ThinkPHP-style requests across the South Korean and Argentine source IPs.
+
+ASSESSMENT AND LIMITATIONS:
+
+- The request contents show attempts to exploit shell/CGI and ThinkPHP-style endpoints to download and execute remote binaries.
+- The shared payload IP, directory and "kaizen" filename family indicate common delivery infrastructure across the observed request patterns (assessed).
+- The two JA4H fingerprints in the five-event source cluster distinguish the shell requests from the device-specific CGI requests. 

@@ -1,0 +1,189 @@
+2026-12-29 (Tuesday): Mozi Honeypot Threat Intelligence Report
+
+AUTHORS:
+
+- Will Thomas @BushidoToken
+
+REFERENCES:
+
+- Source: Self-generated Honeypot Data
+
+NOTES:
+
+- Fifteen HTTP GET events were recorded between 2026-07-27 08:25:31 UTC and 2026-08-31 11:29:10 UTC.
+- Fifteen unique source IP addresses were observed, each appearing once in this dataset.
+- Fourteen requests targeted /setup.cgi; one targeted /shell.
+- Fourteen requests had no recorded user-agent; the remaining /shell request used "Hello, world".
+- Eleven JA4H values were recorded: ten requests shared one fingerprint, one request had a second fingerprint, and four events had no JA4H value.
+- The request payloads repeatedly reference Mozi-named binaries (Mozi.m and Mozi.a) and shell commands to remove temporary files, download a binary, change permissions and execute it.
+- The fourteen /setup.cgi requests use a Netgear-style syscmd parameter pattern. The single /shell request uses a separate shell-command pattern and the argument "jaws".
+- The payload URLs are not all served from one central host. Several point back to the source IP, while other requests reference separate IP addresses. 
+
+INFRASTRUCTURE FEATURES:
+
+- IPinfo enrichment identified the following notable network groupings:
+  -- AS9541, Cyber Internet Services (Pvt) Ltd. (cyber.net.pk), Pakistan: 58.65.216.96, 59.103.101.12, 14.1.105.149, 153.117.32.130 and 153.117.32.82.
+  -- AS138423, CMPak Limited (zong.com.pk), Pakistan: 223.123.44.123, 223.123.42.235 and 223.123.44.121.
+  -- AS266702, MEGALINK S.R.L. (ultrafibra.com.ar), Argentina: 190.196.253.46, 190.196.253.121, 190.196.253.116, and payload destinations 190.196.253.128, 190.196.253.118 and 190.196.253.63.
+  -- AS8359, MTS PJSC (mts.ru), Russia: 94.243.9.167.
+  -- AS38264, National WiMAX/IMS environment (wateen.com), Pakistan: 110.38.193.172.
+  -- AS138759, NETMAX COMPUTERS, India: 103.98.37.239.
+  -- AS135089, China Telecom (ct1000.com), China: 121.11.239.254.
+  -- 101.232.13.8 resolved to China, but the Lite result did not provide ASN ownership.
+
+- Most /setup.cgi payload requests use the same JA4H fingerprint:
+  ge10nn000000_000000000000_000000000000_000000000000
+- The /shell request from 58.65.216.96 has a distinct fingerprint:
+  ge11nn040000_5192a00d9159_000000000000_000000000000
+
+DETAILS:
+
+1. Netgear-style setup.cgi command-injection pattern
+
+- Fourteen requests target /setup.cgi with parameters including:
+  -- next_file=netgear.cfg
+  -- todo=syscmd
+  -- cmd=...
+  -- curpath=/
+  -- currentsetting.htm=1
+
+- The cmd parameter contains a shell sequence that:
+  -- Removes files under /tmp.
+  -- Uses wget to retrieve a Mozi.m binary from an HTTP URL.
+  -- Writes the downloaded file to /tmp/netgear.
+  -- Attempts to execute it using sh netgear.
+
+- The request strings contain URL-encoded plus signs and shell metacharacters. The report describes the behavior rather than reproducing the full command string.
+
+- The observed source IPs are:
+  -- 223.123.44.123
+  -- 110.38.193.172
+  -- 190.196.253.46
+  -- 59.103.101.12
+  -- 223.123.42.235
+  -- 190.196.253.121
+  -- 14.1.105.149
+  -- 153.117.32.130
+  -- 94.243.9.167
+  -- 190.196.253.116
+  -- 153.117.32.82
+  -- 103.98.37.239
+  -- 121.11.239.254
+  -- 223.123.44.121
+
+- Most payload URLs use the same IP address as the request source. Exceptions include:
+  -- Source 190.196.253.46 requesting from 190.196.253.128:11765.
+  -- Source 190.196.253.121 requesting from 190.196.253.118:10379.
+  -- Source 190.196.253.116 requesting from 190.196.253.63:10452.
+  -- Source 121.11.239.254 requesting from 101.232.13.8:41147.
+
+- Ten of the fourteen events have the JA4H fingerprint ge10nn000000_000000000000_000000000000_000000000000. Four have no JA4H value.
+
+2. Shell endpoint command-injection pattern
+
+- One request from 58.65.216.96 targets /shell.
+- The command sequence changes to /tmp, removes existing files, downloads Mozi.a from 58.65.216.96:46409, changes permissions to 777 and attempts to execute /tmp/Mozi.a with the argument "jaws".
+- The source IP and payload host are the same address, but the payload is served on port 46409.
+- The user-agent is "Hello, world".
+- The request has JA4H fingerprint ge11nn040000_5192a00d9159_000000000000_000000000000.
+- The recorded response status is 301. This does not confirm successful command execution or payload retrieval.
+
+INFRASTRUCTURE MAP:
+
+   Observed request sources and payload endpoints:
+
+   Pakistan:
+   +-- 223.123.44.123 (AS138423, CMPak Limited)
+   +-- 223.123.42.235 (AS138423, CMPak Limited)
+   +-- 223.123.44.121 (AS138423, CMPak Limited)
+   +-- 58.65.216.96 (AS9541, Cyber Internet Services)
+   +-- 59.103.101.12 (AS9541, Cyber Internet Services)
+   +-- 14.1.105.149 (AS9541, Cyber Internet Services)
+   +-- 153.117.32.130 (AS9541, Cyber Internet Services)
+   +-- 153.117.32.82 (AS9541, Cyber Internet Services)
+   +-- 110.38.193.172 (AS38264, National WiMAX/IMS environment)
+
+   Argentina:
+   +-- 190.196.253.46 (AS266702, MEGALINK S.R.L.)
+   |    +-- Payload destination: 190.196.253.128:11765
+   +-- 190.196.253.121 (AS266702, MEGALINK S.R.L.)
+   |    +-- Payload destination: 190.196.253.118:10379
+   +-- 190.196.253.116 (AS266702, MEGALINK S.R.L.)
+        +-- Payload destination: 190.196.253.63:10452
+
+   Other source/payload endpoints:
+   +-- 94.243.9.167 (Russia, AS8359 MTS PJSC)
+   +-- 103.98.37.239 (India, AS138759 NETMAX COMPUTERS)
+   +-- 121.11.239.254 (China, AS135089 China Telecom)
+        +-- Payload destination: 101.232.13.8 (China; ASN not returned)
+
+INDICATORS:
+
+SOURCE IP ADDRESSES:
+
+- 223.123.44.123 - Pakistan; AS138423 CMPak Limited; one event.
+- 58.65.216.96 - Pakistan; AS9541 Cyber Internet Services; one event.
+- 110.38.193.172 - Pakistan; AS38264 National WiMAX/IMS environment; one event.
+- 190.196.253.46 - Argentina; AS266702 MEGALINK S.R.L.; one event.
+- 59.103.101.12 - Pakistan; AS9541 Cyber Internet Services; one event.
+- 223.123.42.235 - Pakistan; AS138423 CMPak Limited; one event.
+- 190.196.253.121 - Argentina; AS266702 MEGALINK S.R.L.; one event.
+- 14.1.105.149 - Pakistan; AS9541 Cyber Internet Services; one event.
+- 153.117.32.130 - Pakistan; AS9541 Cyber Internet Services; one event.
+- 94.243.9.167 - Russia; AS8359 MTS PJSC; one event.
+- 190.196.253.116 - Argentina; AS266702 MEGALINK S.R.L.; one event.
+- 153.117.32.82 - Pakistan; AS9541 Cyber Internet Services; one event.
+- 103.98.37.239 - India; AS138759 NETMAX COMPUTERS; one event.
+- 121.11.239.254 - China; AS135089 China Telecom; one event.
+- 223.123.44.121 - Pakistan; AS138423 CMPak Limited; one event.
+
+PAYLOAD DESTINATION IP ADDRESSES:
+
+- 58.65.216.96:46409 - Mozi.a.
+- 110.38.193.172:53539 - Mozi.m.
+- 190.196.253.128:11765 - Mozi.m.
+- 59.103.101.12:45041 - Mozi.m.
+- 223.123.42.235:53088 - Mozi.m.
+- 190.196.253.118:10379 - Mozi.m.
+- 14.1.105.149:39348 - Mozi.m.
+- 153.117.32.130:45360 - Mozi.m.
+- 190.196.253.63:10452 - Mozi.m.
+- 153.117.32.82:55284 - Mozi.m.
+- 103.98.37.239:40885 - Mozi.m.
+- 101.232.13.8:41147 - Mozi.m.
+- 223.123.44.121:52504 - Mozi.m.
+
+URI PATHS:
+
+- /setup.cgi - Fourteen requests; Netgear-style syscmd command-injection pattern.
+- /shell - One request; shell-command sequence downloading and executing Mozi.a.
+
+PAYLOAD FILENAMES:
+
+- Mozi.m - Referenced in fourteen /setup.cgi requests.
+- Mozi.a - Referenced in one /shell request.
+
+JA4+ FINGERPRINTS:
+
+JA4H:
+- ge10nn000000_000000000000_000000000000_000000000000 - Ten /setup.cgi requests.
+- ge11nn040000_5192a00d9159_000000000000_000000000000 - One /shell request from 58.65.216.96.
+
+ADDITIONAL INDICATORS:
+
+- "Hello, world" - User-agent on the single /shell request. All other user-agent fields were empty.
+- The Netgear-style parameter sequence next_file=netgear.cfg and todo=syscmd is a useful request-content hunting pivot.
+- The repeated Mozi.m and Mozi.a filenames are useful payload-name pivots.
+
+PIVOTS:
+
+- Search for /setup.cgi requests containing next_file=netgear.cfg and todo=syscmd.
+- Search command parameters for Mozi.m, /tmp/netgear and sh netgear.
+- Search for /shell requests containing Mozi.a and the execution argument "jaws".
+- Pivot on JA4H ge10nn000000_000000000000_000000000000_000000000000 for the ten matching setup.cgi events.
+- Pivot on JA4H ge11nn040000_5192a00d9159_000000000000_000000000000 for the shell event.
+
+ASSESSMENT AND LIMITATIONS:
+
+- The observed requests are consistent with attempts to exploit router/device management endpoints to stage and execute Mozi-named binaries.
+- The fourteen /setup.cgi requests use a Netgear-style syscmd command pattern. The one /shell request uses a separate shell command sequence.
