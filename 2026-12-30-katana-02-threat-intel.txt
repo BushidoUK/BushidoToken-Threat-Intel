@@ -1,0 +1,146 @@
+2026-12-30 (Wednesday): One Katana staging server behind router and camera exploitation
+
+AUTHORS:
+
+- Will Thomas @BushidoToken
+
+REFERENCES:
+
+- IPInfo, source of the WHOIS and GeoIP data in this report: hxxps://ipinfo[.]io
+- NVD, CVE-2021-27691 (Tenda action/setDebugCfg): hxxps://nvd[.]nist[.]gov/vuln/detail/CVE-2021-27691
+- NVD, CVE-2018-10561 (GPON authentication bypass): hxxps://nvd[.]nist[.]gov/vuln/detail/CVE-2018-10561
+- NVD, CVE-2018-10562 (GPON command injection): hxxps://nvd[.]nist[.]gov/vuln/detail/CVE-2018-10562
+- Rapid7, CVE-2021-36260 analysis (Hikvision webLanguage): hxxps://www[.]rapid7[.]com/blog/post/ra-cve-2021-36260-analysis/
+- SANS ISC, probes for CVE-2021-36260: hxxps://isc[.]sans[.]edu/diary.html?date=2021-11-20
+- ThreatFox:  hxxps://threatfox[.]abuse[.]ch/ioc/1877424/
+
+NOTES:
+
+- Source: Self-Generated Honeypot Activity
+- Date range: 2026-08-16 10:15:18 UTC to 2026-08-30 14:27:23 UTC
+- 31 logged POST requests from 18 unique source IPs against 5 URIs, with 4 JA4H fingerprints and 5 unique request bodies
+- One additional request time (2026-08-16 10:15:18 UTC, from 183.82.1[.]100) is known only from its request body hash and is not in the count of 31
+- Key pivot: every recovered request body tries to fetch 1.sh from the same server, 198.144.179[.]82 port 80
+- The largest group is 13 sources sending the same setDebugCfg request body (26 of the 31 requests)
+- The 1.sh script was not retrieved, so the malware family is not identified
+- A value in the request headers was withheld for privacy
+
+THREAT INTELLIGENCE
+
+- The malware has been tagged in ThreatFox and VirusTotal as Katana, a variant of the Mirai IoT malware family
+
+INFRASTRUCTURE FEATURES:
+
+- Shared staging server: 198.144.179[.]82, HostPapa (AS36352, associated domain colocrossing[.]com), US
+- All 18 sources map to a request body that points to this server (assessed: one campaign or one shared toolkit, because the URL, port and script name match across four different exploits)
+- Sources sit on networks in 7 countries: RU (7), UA (3), IN (3), CN (2), BD (1), CO (1), LB (1)
+- (assessed) Many sources are likely compromised devices or subscriber hosts rather than actor-owned servers, because they are spread across regional and national ISPs and relay the same payloads
+- Request grouping:
+  -- Group 1: setDebugCfg, 13 sources, 26 requests, user agent Mozilla/5.0, one JA4H, one body
+  -- Group 2: GponForm, 2 sources, 2 requests, user agent Mozilla/5.0, one JA4H, one body
+  -- Group 3: webLanguage, 2 sources, 2 requests, empty user agent, one JA4H, two near-identical bodies
+  -- Group 4: formPing, 1 source, 1 request, empty user agent, one JA4H, one body
+- Groups 3 and 4 share the JA4H second section 0f012dde03cf; their first sections differ by the referer flag (assessed: related request-building code)
+- Common tools can produce identical JA4H values, so a fingerprint match alone does not show common control
+
+DETAILS:
+
+- Initial Access
+  -- 2026-08-16: GPON requests from 183.82.1[.]100 and 181.52.250[.]11, using /GponForm/diag_Form?style/ and /GponForm/diag_Form?images/
+  -- (assessed) This targets CVE-2018-10561 and CVE-2018-10562 on Dasan GPON routers: the path and dest_host ping parameter match. NVD documents the ?images form; ?style/ looks like a variant of the same bypass
+  -- 2026-08-16: one formPing request from 60.220.228[.]131, injecting through the pingAddr parameter. No specific CVE or product is assigned here
+  -- 2026-08-21 and 2026-08-26: webLanguage requests from 49.207.2[.]143 and 58.58.155[.]10, injecting through the XML language element
+  -- (assessed) This targets CVE-2021-36260 in Hikvision devices, based on the path and injected element. The requests seen here used POST, while the Rapid7 analysis shows PUT
+  -- 2026-08-24 to 2026-08-30: setDebugCfg requests to /action/setDebugCfg/.txt, injecting through the module parameter
+  -- (assessed) This is consistent with CVE-2021-27691 (Tenda G0, G1 and G3 routers), based on the action/setDebugCfg request and its parameters
+
+- Exploitation
+  -- GponForm and formPing bodies change to /tmp, /var/run, /mnt, /root or /, then try wget, busybox wget and curl to fetch 1.sh
+  -- The same two request types then set chmod 777 on 1.sh, run it with sh and echo ok
+  -- The setDebugCfg body only changes to /tmp and fetches 1.sh with wget; no execution command is present in the recovered body
+  -- The webLanguage bodies change to /tmp and fetch 1.sh with wget (one adds a busybox wget fallback); neither contains an execution command
+
+- Request timing
+  -- Each of the 13 setDebugCfg sources sent two requests 5 to 8 seconds apart
+  -- 12 of those sources appeared between 2026-08-24 22:12 UTC and 2026-08-26 07:06 UTC, and the last on 2026-08-30
+  -- (assessed) The repeated timing and identical body point to automated exploitation
+  -- It is not known whether the second request carried a different body, such as an execution step
+
+INFRASTRUCTURE MAP:
+
+   Payload: hxxp://198.144.179[.]82:80/1.sh
+   Hosting: HostPapa (AS36352), US
+      ^
+      |
+      +-- setDebugCfg (13 sources)
+      |     RU 7, UA 3, IN 1, BD 1, LB 1
+      |
+      +-- GponForm/diag_Form (2 sources)
+      |     183.82.1[.]100 (IN), 181.52.250[.]11 (CO)
+      |
+      +-- SDK/webLanguage (2 sources)
+      |     49.207.2[.]143 (IN), 58.58.155[.]10 (CN)
+      |
+      +-- goform/formPing (1 source)
+            60.220.228[.]131 (CN)
+
+INDICATORS:
+
+Payload staging:
+- hxxp://198.144.179[.]82:80/1.sh - script fetched by every recovered request body
+
+SHA256 of HTTP request bodies (not of malware files):
+- 77c7c7bf0a8f13df5368805f5b412e87caa28ebd0a9a01992d99644aaa4e9677 - setDebugCfg body
+- 19ba5f6634a0f75e5ee94aedf67f325689ee0ce5ee76723db3f874934bdcc95a - GponForm body
+- 2948f6acb5b1d53248ef210af60a2cba5d8a0de6c01497d52390ece3ab923770 - formPing body
+- 2bf2c864012ae8ff37a72b6637aabd91d1a539666311f53b414f895e7cbd1625 - webLanguage body with busybox fallback
+- 28823aca3df6463e01d7af0b0e65622c6679bd99c59ba501d2215a8b6ee4e78d - webLanguage body, wget only
+
+IP ADDRESSES:
+
+Payload server:
+- 198.144.179[.]82 - hosts 1.sh according to all recovered request bodies; HostPapa (AS36352), US
+
+Exploit request sources (possibly compromised hosts):
+- 183.82.1[.]100 - GPON diag_Form injection, first seen 2026-08-16; Atria Convergence Technologies (AS18209), IN
+- 60.220.228[.]131 - formPing injection, first seen 2026-08-16; China Unicom (AS4837), CN
+- 181.52.250[.]11 - GPON diag_Form injection, first seen 2026-08-16; Telmex Colombia (AS10620), CO
+- 49.207.2[.]143 - webLanguage injection, first seen 2026-08-21; Atria Convergence Technologies (AS55577), IN
+- 31.134.114[.]63 - setDebugCfg injection, first seen 2026-08-24; Vechir Telecom (AS49561), UA
+- 146.120.121[.]188 - setDebugCfg injection, first seen 2026-08-25; Garant-G (AS61390), RU
+- 185.135.232[.]58 - setDebugCfg injection, first seen 2026-08-25; Smart Telecom (AS203387), RU
+- 176.110.247[.]115 - setDebugCfg injection, first seen 2026-08-25; Novoe Kabelnoe Television (AS31028), RU
+- 195.211.209[.]169 - setDebugCfg injection, first seen 2026-08-25; FOP Goncharov O. O. (AS50074), UA
+- 80.83.26[.]69 - setDebugCfg injection, first seen 2026-08-25; Virtual ISP (AS35197), LB
+- 91.224.179[.]195 - setDebugCfg injection, first seen 2026-08-25; Studio TV-9 Beregsasom (AS197602), UA
+- 85.234.24[.]241 - setDebugCfg injection, first seen 2026-08-25; Rostelecom (AS34892), RU
+- 103.130.197[.]1 - setDebugCfg injection, first seen 2026-08-25; T Network (AS138043), BD
+- 95.78.123[.]2 - setDebugCfg injection, first seen 2026-08-25; ER-Telecom (AS42116), RU
+- 89.109.11[.]170 - setDebugCfg injection, first seen 2026-08-26; Rostelecom (AS12389), RU
+- 80.73.192[.]186 - setDebugCfg injection, first seen 2026-08-26; Smart Telecom (AS31376), RU
+- 58.58.155[.]10 - webLanguage injection, first seen 2026-08-26; Chinanet (AS4134), CN
+- 183.83.216[.]116 - setDebugCfg injection, first seen 2026-08-30; Atria Convergence Technologies (AS55577), IN
+
+URIS:
+
+- /action/setDebugCfg/.txt - setDebugCfg injection, 26 requests
+- /SDK/webLanguage - webLanguage injection, 2 requests
+- /GponForm/diag_Form?images/ - GPON injection, 1 request
+- /GponForm/diag_Form?style/ - GPON injection, 1 request
+- /goform/formPing - formPing injection, 1 request
+
+JA4+ FINGERPRINTS:
+
+- JA4H po11nn050000_0a87faf13e54_000000000000_000000000000 - setDebugCfg, 26 requests
+- JA4H po11nn050000_42956a6533b8_000000000000_000000000000 - GponForm, 2 requests
+- JA4H po11nn040000_0f012dde03cf_000000000000_000000000000 - webLanguage, 2 requests
+- JA4H po11nr040000_0f012dde03cf_000000000000_000000000000 - formPing, 1 request
+
+PIVOTS:
+
+- 198.144.179[.]82 - links all five request bodies and all 18 sources
+- /1.sh fetched over port 80 into /tmp - hunt in process, shell history and proxy logs
+- JA4H po11nn050000_0a87faf13e54_000000000000_000000000000 - links the 13 setDebugCfg sources
+- JA4H po11nn050000_42956a6533b8_000000000000_000000000000 - links the 2 GPON sources
+- JA4H section 0f012dde03cf - links the webLanguage and formPing sources
+- module=x%3Bcd+%2Ftmp%3Bwget - URL-encoded injection string in setDebugCfg bodies
