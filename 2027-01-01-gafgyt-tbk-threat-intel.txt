@@ -269,7 +269,6 @@ File Type: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linke
 
 PIVOTS:
 
-- AS16276 (OVH SAS) - source network; a large shared provider, so not useful for blocking or attribution on its own
 - "/bins/" with architecture file names - links payload hosting; common to many IoT botnets, so not attribution on its own
 - "-O .u" in wget commands - links requests using the same output file name
 - "trap '' HUP;cd /tmp;A=$(uname -m)" - links requests reusing this script opening
